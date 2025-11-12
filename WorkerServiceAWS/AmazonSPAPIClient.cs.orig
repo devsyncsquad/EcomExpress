@@ -1,0 +1,634 @@
+﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Runtime.Intrinsics.X86;
+using System.Text;
+using System.Threading.Tasks;
+using WorkerServiceAWS.Data;
+using WorkerServiceAWS.Model;
+using static System.Net.Mime.MediaTypeNames;
+
+namespace WorkerServiceAWS
+{
+    public class AmazonSPAPIClient
+    {
+        private static readonly string ApiBaseUrl = AmazonSPAPIConfig.ApiBaseUrl;
+
+        private readonly ApplicationDbContext _context;
+
+        public AmazonSPAPIClient(ApplicationDbContext context)
+        {
+            _context = context;
+        }
+
+        public async Task GetSandboxOrdersAsync()
+        {
+            string accessToken = await AmazonSPAPIAuthHelper.GetAccessTokenAsync();
+
+            using var httpClient = new HttpClient();
+            string createdAfter = DateTime.UtcNow.AddDays(-7).ToString("yyyy-MM-ddTHH:mm:ssZ");
+
+            var request = new HttpRequestMessage(HttpMethod.Get,
+                $"{ApiBaseUrl}/orders/v0/orders?MarketplaceIds=ATVPDKIKX0DER&CreatedAfter={createdAfter}");
+
+
+            request.Headers.Add("x-amz-access-token", accessToken);
+
+            var response = await httpClient.SendAsync(request);
+            var responseContent = await response.Content.ReadAsStringAsync();
+
+            if (response.IsSuccessStatusCode)
+            {
+                Console.WriteLine(JsonConvert.SerializeObject(JsonConvert.DeserializeObject(responseContent), Formatting.Indented));
+
+                var ordersData = JsonConvert.DeserializeObject<JObject>(responseContent);
+                var ordersList = ordersData["payload"]?["Orders"]?.ToObject<List<Order>>();
+                if (ordersList != null && ordersList.Any())
+                {
+                    Console.WriteLine($"Found {ordersList.Count} orders, processing...");
+                    await SaveOrdersToDatabase(ordersList);
+                }
+                else
+                {
+                    Console.WriteLine("No 'Orders' found in API response.");
+                }
+            }
+            else
+            {
+                Console.WriteLine($"Error: {response.StatusCode}, {responseContent}");
+            }
+        }
+
+<<<<<<< HEAD
+        private async Task SaveOrdersToDatabase(List<Order> orders)
+        {
+            foreach (var order in orders)
+            {
+                var existingOrder = await _context.Orders.Where(o => o.AmazonOrderId == order.AmazonOrderId).OrderByDescending(o => o.PurchaseDate).FirstOrDefaultAsync();
+                if (existingOrder == null)
+                {
+                    _context.Orders.Add(order);
+                }
+            }
+
+            int changes = await _context.SaveChangesAsync();
+            Console.WriteLine($"{changes} Orders saved to database.");
+        }
+
+        public static async Task GetOrderItemsAsync(string orderId)
+=======
+        //public static async Task GetSandboxOrdersAsync()
+        //{
+        //    string accessToken = await AmazonSPAPIAuthHelper.GetAccessTokenAsync();
+        //    using var httpClient = new HttpClient();
+
+        //    string createdAfter = DateTime.UtcNow.AddDays(-2).ToString("yyyy-MM-ddTHH:mm:ssZ");
+        //    var request = new HttpRequestMessage(HttpMethod.Get,
+        //        $"{ApiBaseUrl}/orders/v0/orders?MarketplaceIds=ATVPDKIKX0DER&CreatedAfter={createdAfter}");
+
+        //    request.Headers.Add("x-amz-access-token", accessToken);
+
+        //    var response = await httpClient.SendAsync(request);
+        //    var responseContent = await response.Content.ReadAsStringAsync();
+
+        //    if (response.IsSuccessStatusCode)
+        //    {
+        //        Console.WriteLine("✅ Raw API Response:\n" + responseContent); // Debugging Line
+
+        //        var jsonResponse = JsonConvert.DeserializeObject<Dictionary<string, object>>(responseContent);
+
+        //        if (jsonResponse == null)
+        //        {
+        //            Console.WriteLine("⚠️ No 'orders' key found in response.");
+        //            return;
+        //        }
+
+        //        var ordersArray = JsonConvert.DeserializeObject<List<dynamic>>(jsonResponse["orders"].ToString());
+
+        //        if (ordersArray == null)
+        //        {
+        //            Console.WriteLine("⚠️ No orders found.");
+        //            return;
+        //        }
+
+        //        List<OrderModel> orderList = new List<OrderModel>();
+        //        List<OrderItemModel> orderItemList = new List<OrderItemModel>();
+
+        //        foreach (var order in ordersArray)
+        //        {
+        //            string orderId = order["AmazonOrderId"] ?? "UNKNOWN_ORDER_ID";
+
+        //            orderList.Add(new OrderModel
+        //            {
+        //                OrderId = orderId,
+        //                PurchaseDate = order["PurchaseDate"] ?? DateTime.UtcNow,
+        //                OrderStatus = order["OrderStatus"] ?? "UNKNOWN",
+        //                BuyerName = order.ContainsKey("BuyerInfo") && order["BuyerInfo"] != null && order["BuyerInfo"].ContainsKey("BuyerName")
+        //                    ? order["BuyerInfo"]["BuyerName"]
+        //                    : "Unknown",
+        //                TotalAmount = order.ContainsKey("OrderTotal") && order["OrderTotal"] != null && order["OrderTotal"].ContainsKey("Amount")
+        //                    ? Convert.ToDecimal(order["OrderTotal"]["Amount"])
+        //                    : 0,
+        //                CurrencyCode = order.ContainsKey("OrderTotal") && order["OrderTotal"] != null && order["OrderTotal"].ContainsKey("CurrencyCode")
+        //                    ? order["OrderTotal"]["CurrencyCode"]
+        //                    : "USD"
+        //            });
+
+        //            // Fetch order items
+        //            try
+        //            {
+        //                List<OrderItemModel> orderItems = await GetOrderItemsAsync(orderId);
+        //                orderItemList.AddRange(orderItems);
+        //            }
+        //            catch (Exception ex)
+        //            {
+        //                Console.WriteLine($"❌ Error fetching items for Order ID {orderId}: {ex.Message}");
+        //            }
+        //        }
+
+        //        Console.WriteLine($"✅ Processed {orderList.Count} orders successfully.");
+        //    }
+        //    else
+        //    {
+        //        Console.WriteLine($"❌ API Error: {response.StatusCode}, {responseContent}");
+        //    }
+        //}
+
+
+
+
+        public static async Task GetAllCatalogItemsAsync()
+>>>>>>> a9e510fe70848d59f5cf8c045cdd49c407e6dede
+        {
+            string accessToken = await AmazonSPAPIAuthHelper.GetAccessTokenAsync();
+
+            using var httpClient = new HttpClient();
+            string requestUrl = $"{ApiBaseUrl}/orders/v0/orders/{orderId}/orderItems";
+
+            var request = new HttpRequestMessage(HttpMethod.Get, requestUrl);
+            request.Headers.Add("x-amz-access-token", accessToken);
+            request.Headers.Accept.Add(new System.Net.Http.Headers.MediaTypeWithQualityHeaderValue("application/json"));
+
+            try
+            {
+                var response = await httpClient.SendAsync(request);
+                var responseContent = await response.Content.ReadAsStringAsync();
+
+                if (response.IsSuccessStatusCode)
+                {
+                    dynamic jsonResponse = JsonConvert.DeserializeObject(responseContent);
+                    Console.WriteLine("Order Items Retrieved Successfully!");
+                    Console.WriteLine(JsonConvert.SerializeObject(jsonResponse, Formatting.Indented));
+
+                    // Extract ASIN
+                    string asin = jsonResponse.OrderItems[0].ASIN;
+                    Console.WriteLine($"ASIN Found: {asin}");
+
+                    // Call the next function to fetch catalog details
+                    //await GetCatalogItemAsync(asin);
+                }
+                else
+                {
+                    Console.WriteLine($"Error: {response.StatusCode}, {responseContent}");
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error fetching order items: {ex.Message}");
+            }
+        }
+
+        public async Task GetAllCatalogItemsAsync()
+        {
+            string accessToken = await AmazonSPAPIAuthHelper.GetAccessTokenAsync();
+
+            using var httpClient = new HttpClient();
+            string testAsin = "B00008OE6I";
+            string requestUrl = $"{ApiBaseUrl}/catalog/2022-04-01/items/{testAsin}?marketplaceIds=ATVPDKIKX0DER";
+
+            var request = new HttpRequestMessage(HttpMethod.Get, requestUrl);
+            request.Headers.Add("x-amz-access-token", accessToken);
+            request.Headers.Accept.Add(new System.Net.Http.Headers.MediaTypeWithQualityHeaderValue("application/json"));
+
+            try
+            {
+                var response = await httpClient.SendAsync(request);
+                var responseContent = await response.Content.ReadAsStringAsync();
+
+                if (response.IsSuccessStatusCode)
+                {
+                    Console.WriteLine(JsonConvert.SerializeObject(JsonConvert.DeserializeObject(responseContent), Formatting.Indented));
+
+                    var itemsData = JsonConvert.DeserializeObject<JObject>(responseContent);
+                    string asin = itemsData["asin"]?.ToString();
+                    var itemsList = itemsData["summaries"]?.ToObject<List<CatalogItem>>();
+
+                    Console.WriteLine($"Extracted ASIN: {asin}");
+
+                    if (!string.IsNullOrEmpty(asin) && itemsList != null && itemsList.Any())
+                    {
+                        foreach (var item in itemsList)
+                        {
+                            item.ASIN = asin;
+                        }
+
+                        Console.WriteLine($"Found {itemsList.Count} items, processing...");
+                        await SaveCatalogItemsToDatabase(itemsList);
+                    }
+                    else
+                    {
+                        Console.WriteLine("No valid ASIN or 'summaries' found in API response.");
+                    }
+                }
+                else
+                {
+                    Console.WriteLine($"Error: {response.StatusCode}, {responseContent}");
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error fetching product catalog: {ex.Message}");
+            }
+        }
+
+<<<<<<< HEAD
+        private async Task SaveCatalogItemsToDatabase(List<CatalogItem> catalogItems)
+        {
+            foreach (var item in catalogItems)
+            {
+                var existingItem = await _context.CatalogItem.Where(o => o.PartNumber == item.PartNumber).FirstOrDefaultAsync();
+                if (existingItem == null)
+                {
+                    _context.CatalogItem.Add(item);
+                } 
+            }
+
+            int changes = await _context.SaveChangesAsync();
+            Console.WriteLine($"{changes} Product Catalog saved to database.");
+        }
+
+        public static async Task<string> GetASINFromOrderAsync(string orderId)
+        {
+            string accessToken = await AmazonSPAPIAuthHelper.GetAccessTokenAsync();
+            using var httpClient = new HttpClient();
+
+            // Ensure the request URL is correctly formatted
+            string requestUrl = $"{ApiBaseUrl}/orders/v0/orders/{orderId}/orderItems";
+            Console.WriteLine($"🔹 Request URL: {requestUrl}"); // Debugging
+
+            var request = new HttpRequestMessage(HttpMethod.Get, requestUrl);
+            request.Headers.Add("x-amz-access-token", accessToken);
+            request.Headers.Accept.Add(new System.Net.Http.Headers.MediaTypeWithQualityHeaderValue("application/json"));
+=======
+
+        public static async Task<List<OrderItemModel>> GetOrderItemsAsync(string orderId)
+        {
+            orderId = "114-9682809-6907428";
+            string accessToken = await AmazonSPAPIAuthHelper.GetAccessTokenAsync();
+            using var httpClient = new HttpClient();
+
+            string requestUrl = $"{ApiBaseUrl}/orders/v0/orders/{orderId}/orderItems";
+
+            var request = new HttpRequestMessage(HttpMethod.Get, requestUrl);
+            request.Headers.Add("x-amz-access-token", accessToken);
+>>>>>>> a9e510fe70848d59f5cf8c045cdd49c407e6dede
+
+            try
+            {
+                var response = await httpClient.SendAsync(request);
+                var responseContent = await response.Content.ReadAsStringAsync();
+
+<<<<<<< HEAD
+                if (!response.IsSuccessStatusCode)
+                {
+                    Console.WriteLine($"❌ Error Fetching Order Items: {response.StatusCode}, {responseContent}");
+                    return null;
+                }
+
+                dynamic orderItems = JsonConvert.DeserializeObject(responseContent);
+                foreach (var item in orderItems.OrderItems)
+                {
+                    string asin = (string)item.ASIN;
+                    Console.WriteLine($" ASIN Found for Order {orderId}: {asin}");
+                    return asin;
+                }
+
+                Console.WriteLine($"❌ No ASIN found for Order {orderId}");
+                return null;
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"❌ Error fetching ASIN from Order {orderId}: {ex.Message}");
+                return null;
+            }
+        }
+
+=======
+                if (response.IsSuccessStatusCode)
+                {
+                    Console.WriteLine($"✅ Raw Order Items for {orderId}: {responseContent}");
+
+                    dynamic orderItemsResponse = JsonConvert.DeserializeObject(responseContent);
+
+                    if (orderItemsResponse == null || orderItemsResponse.orderItems == null)
+                    {
+                        Console.WriteLine($"⚠️ No items found for order {orderId}");
+                        return new List<OrderItemModel>();
+                    }
+
+                    List<OrderItemModel> orderItemsList = new List<OrderItemModel>();
+
+                    foreach (var item in orderItemsResponse.orderItems)
+                    {
+                        orderItemsList.Add(new OrderItemModel
+                        {
+                            OrderId = orderId,
+                            ASIN = item.asin ?? "UNKNOWN_ASIN",
+                            SellerSKU = item.sellerSKU ?? "UNKNOWN_SKU",
+                            Title = item.title ?? "UNKNOWN_TITLE",
+                            QuantityOrdered = item.quantityOrdered ?? 0,
+                            QuantityShipped = item.quantityShipped ?? 0,
+                            ItemPrice = item.itemPrice?.amount ?? 0,
+                            CurrencyCode = item.itemPrice?.currencyCode ?? "USD"
+                        });
+                    }
+
+                    return orderItemsList;
+                }
+                else
+                {
+                    Console.WriteLine($"❌ Error fetching order items: {response.StatusCode}, {responseContent}");
+                    return new List<OrderItemModel>();
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"❌ Exception in GetOrderItemsAsync for {orderId}: {ex.Message}");
+                return new List<OrderItemModel>();
+            }
+        }
+
+
+>>>>>>> a9e510fe70848d59f5cf8c045cdd49c407e6dede
+        public static async Task<string> GenerateShippingLabelAsync(string orderId)
+        {
+            orderId = "114-8819338-4728202";
+            string accessToken = await AmazonSPAPIAuthHelper.GetAccessTokenAsync();
+            using var httpClient = new HttpClient();
+
+            string requestUrl = $"{ApiBaseUrl}/shipping/v1/shipments";
+
+            var shippingRequest = new
+            {
+                clientReferenceId = Guid.NewGuid().ToString("N").Substring(0, 12),
+
+                shipTo = new
+                {
+                    name = "John Doe",
+                    addressLine1 = "1600 Pennsylvania Ave NW",
+                    city = "Washington",
+                    postalCode = "20500",
+                    countryCode = "US"
+                },
+
+                shipFrom = new
+                {
+                    name = "Amazon Fulfillment Center",
+                    addressLine1 = "410 Terry Ave N",
+                    city = "Seattle",
+                    postalCode = "98109",
+                    countryCode = "US"
+                },
+
+                containers = new[]
+                {
+            new
+            {
+                containerType = "PACKAGE",
+                containerReferenceId = "ContainerRefId-01",
+
+                items = new[]
+                {
+                    new
+                    {
+                        title = "Wireless Mouse",
+                        quantity = 2,
+                        unitPrice = new { unit = "USD", value = 19.99 },
+                        unitWeight = new { unit = "lb", value = 0.5 }
+                    }
+                },
+
+                dimensions = new
+                {
+                    height = 12,
+                    length = 36,
+                    width = 15,
+                    unit = "CM"
+                },
+
+                weight = new
+                {
+                    unit = "lb",
+                    value = 1.0
+                },
+
+                value = new
+                {
+                    unit = "USD",
+                    value = 39.98
+                }
+            }
+        },
+
+                serviceType = "Amazon Shipping Ground",
+
+                labelSpecifications = new
+                {
+                    format = "PDF",
+                    labelStockSize = "4x6"
+                },
+
+                orderId = orderId
+            };
+
+            var requestJson = JsonConvert.SerializeObject(shippingRequest, Formatting.Indented);
+            Console.WriteLine("📌 Sending JSON Request:\n" + requestJson);
+
+            var request = new HttpRequestMessage(HttpMethod.Post, requestUrl)
+            {
+                Content = new StringContent(requestJson, Encoding.UTF8, "application/json")
+            };
+
+            request.Headers.Add("x-amz-access-token", accessToken);
+
+            try
+            {
+                var response = await httpClient.SendAsync(request);
+                var responseContent = await response.Content.ReadAsStringAsync();
+
+                if (response.IsSuccessStatusCode)
+                {
+                    dynamic jsonResponse = JsonConvert.DeserializeObject(responseContent);
+                    string shipmentId = jsonResponse.shipmentId;
+                    Console.WriteLine($"✅ Shipping Label Generated! Shipment ID: {shipmentId}");
+                    return shipmentId;
+                }
+                else
+                {
+                    Console.WriteLine($"❌ Error Generating Shipping Label: {response.StatusCode}, {responseContent}");
+                    return null;
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"❌ Error generating shipping label: {ex.Message}");
+                return null;
+            }
+        }
+
+        
+        public static async Task<string> CreateShipmentAsync()
+        {
+            string accessToken = await AmazonSPAPIAuthHelper.GetAccessTokenAsync();
+            using var httpClient = new HttpClient();
+
+            string requestUrl = $"{ApiBaseUrl}/shipping/v1/shipments";
+
+            var shippingRequest = new
+            {
+                clientReferenceId = Guid.NewGuid().ToString("N").Substring(0, 12),
+                shipTo = new
+                {
+                    name = "John Doe",
+                    addressLine1 = "1 Infinite Loop",
+                    city = "Cupertino",
+                    postalCode = "95014",
+                    countryCode = "US"
+                },
+                shipFrom = new
+                {
+                    name = "Amazon Warehouse",
+                    addressLine1 = "410 Terry Ave N",
+                    city = "Seattle",
+                    postalCode = "98109",
+                    countryCode = "US"
+                },
+                containers = new[]
+                {
+            new
+            {
+                containerType = "PACKAGE",
+                containerReferenceId = "ContainerRefId-01",
+                items = new[]
+                {
+                    new
+                    {
+                        title = "Sample Product",
+                        quantity = 1,
+                        unitPrice = new { unit = "USD", value = 10.00 },
+                        unitWeight = new { unit = "lb", value = 1.0 }
+                    }
+                },
+                dimensions = new
+                {
+                    length = 10,
+                    width = 5,
+                    height = 3,
+                    unit = "IN"
+                },
+                weight = new
+                {
+                    unit = "lb",
+                    value = 1.0
+                },
+                value = new
+                {
+                    unit = "USD",
+                    value = 10.00
+                }
+            }
+        },
+                serviceType = "Amazon Shipping Ground",
+                labelSpecifications = new
+                {
+                    format = "PDF",
+                    labelStockSize = "4x6"
+                }
+            };
+
+            var requestJson = JsonConvert.SerializeObject(shippingRequest, Formatting.Indented);
+            var request = new HttpRequestMessage(HttpMethod.Post, requestUrl)
+            {
+                Content = new StringContent(requestJson, Encoding.UTF8, "application/json")
+            };
+            request.Headers.Add("x-amz-access-token", accessToken);
+
+            try
+            {
+                var response = await httpClient.SendAsync(request);
+                var responseContent = await response.Content.ReadAsStringAsync();
+
+                if (response.IsSuccessStatusCode)
+                {
+                    dynamic jsonResponse = JsonConvert.DeserializeObject(responseContent);
+                    string shipmentId = jsonResponse.shipmentId;
+                    Console.WriteLine($"✅ Shipment Created! Shipment ID: {shipmentId}");
+                    return shipmentId;
+                }
+                else
+                {
+                    Console.WriteLine($"❌ Error Creating Shipment: {response.StatusCode}, {responseContent}");
+                    return null;
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"❌ Error creating shipment: {ex.Message}");
+                return null;
+            }
+        }
+
+
+        public static async Task DownloadShippingLabelAsync(string shipmentId)
+        {
+            string accessToken = await AmazonSPAPIAuthHelper.GetAccessTokenAsync();
+            using var httpClient = new HttpClient();
+
+            string requestUrl = $"{ApiBaseUrl}/shipping/v1/shipments/{shipmentId}/documents?format=PDF";
+
+            var request = new HttpRequestMessage(HttpMethod.Get, requestUrl);
+            request.Headers.Add("x-amz-access-token", accessToken);
+
+            try
+            {
+                var response = await httpClient.SendAsync(request);
+                var responseContent = await response.Content.ReadAsByteArrayAsync();
+
+                if (response.IsSuccessStatusCode)
+                {
+                    string filePath = $"shipping_label_{shipmentId}.pdf";
+                    System.IO.File.WriteAllBytes(filePath, responseContent);
+                    Console.WriteLine($"Shipping label downloaded: {filePath}");
+                }
+                else
+                {
+                    Console.WriteLine($"❌ Error Downloading Shipping Label: {response.StatusCode}, {System.Text.Encoding.UTF8.GetString(responseContent)}");
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"❌ Error downloading shipping label: {ex.Message}");
+            }
+        }
+
+        #region SaveToDB
+
+
+        #endregion
+
+    }
+}
