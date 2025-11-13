@@ -1,7 +1,8 @@
 // src/api/storesApi.ts
 import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react';
+import { getApiBaseUrl } from 'src/utils/api-config';
 
-const baseUrl = import.meta.env.VITE_API_BASE_URL || 'https://localhost:7201/api';
+const baseUrl = getApiBaseUrl();
 
 // Type definitions
 export interface Store {

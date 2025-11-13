@@ -27,8 +27,9 @@ import ReuseableDataGrid from 'src/components/ReuseableDataGrid';
 // import { useUser } from 'context/User';
 import { useAuth } from 'src/contexts/auth-context';
 import AssignUserRoles from './AssignUserRoles';
+import { getApiBaseUrl } from 'src/utils/api-config';
 // import AssignUserRole from 'components/Users/AssignUserRole';
-const baseUrl = import.meta.env.VITE_API_BASE_URL;
+const baseUrl = getApiBaseUrl();
 // Type definitions
 interface UserFormData {
   Id: number;

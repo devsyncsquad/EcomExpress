@@ -46,7 +46,7 @@ namespace EcomExpress.Data
         {
             modelBuilder.Entity<Order>().HasKey(a => a.OrderId);
             modelBuilder.Entity<OrderItems>().HasKey(a => a.ItemId);
-            modelBuilder.Entity<ProductCatalogItems>().HasKey(a => a.Id);
+            modelBuilder.Entity<ProductCatalogItems>().HasKey(a => a.CatalogItemId);
             modelBuilder.Entity<ProductCatalogItems>().Ignore(p => p.Images);
             modelBuilder.Entity<Store>().HasKey(a => a.StoreId);
             // api schedule

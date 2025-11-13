@@ -10,6 +10,7 @@ import {
 } from 'react';
 import axios from 'axios';
 import { useRouter } from 'src/routes/hooks';
+import { getApiBaseUrl } from 'src/utils/api-config';
 
 // const baseUrl = process.env.REACT_APP_API_BASE_URL;
 
@@ -44,13 +45,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const login = useCallback(
     async (username: string, password: string) => {
       try {
-        const response = await axios.post(
-          `${import.meta.env.VITE_API_BASE_URL}/Users/authenticate`,
-          {
-            username,
-            password,
-          }
-        );
+        const baseUrl = getApiBaseUrl();
+        const response = await axios.post(`${baseUrl}/Users/authenticate`, {
+          username,
+          password,
+        });
 
         const userData = response.data;
         setUser(userData);

@@ -828,14 +828,14 @@ namespace WorkerServiceAWS
             request.Headers.Add("x-amz-access-token", accessToken);
             //request.Headers.Add("host", new Uri(requestUrl).Host);
 
-            // ✍️ Sign the request
-            AwsSignatureHelper.SignRequest(
-                request,
-                service: "execute-api",
-                region: "us-east-1",
-                accessKey: AmazonSPAPIConfig.AWSAccessKey,
-                secretKey: AmazonSPAPIConfig.AWSSecretKey
-            );
+            //// ✍️ Sign the request
+            //AwsSignatureHelper.SignRequest(
+            //    request,
+            //    service: "execute-api",
+            //    region: "us-east-1",
+            //    accessKey: AmazonSPAPIConfig.AWSAccessKey,
+            //    secretKey: AmazonSPAPIConfig.AWSSecretKey
+            //);
 
             try
             {

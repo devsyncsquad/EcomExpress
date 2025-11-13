@@ -15,8 +15,9 @@ import {
 import ReuseableDataGrid from 'src/components/ReuseableDataGrid';
 import { useGetRoleListQuery } from 'src/store/api/userManagement';
 import { useAuth } from 'src/contexts/auth-context';
+import { getApiBaseUrl } from 'src/utils/api-config';
 
-const baseUrl = import.meta.env.VITE_API_BASE_URL;
+const baseUrl = getApiBaseUrl();
 
 interface Option {
   value: string;

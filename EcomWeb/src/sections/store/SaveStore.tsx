@@ -10,8 +10,9 @@ import {
   Card,
   CardHeader,
 } from '@mui/material';
+import { getApiBaseUrl } from 'src/utils/api-config';
 
-const baseUrl = import.meta.env.VITE_API_BASE_URL;
+const baseUrl = getApiBaseUrl();
 
 // Type definitions based on the provided data
 interface StoreFormData {

@@ -27,8 +27,9 @@ import { Iconify } from 'src/components/iconify';
 import { useGetOrderItemsQuery, type OrderItem } from 'src/store/api/orderApi';
 
 import ReuseableDataGrid from 'src/components/ReuseableDataGrid';
+import { getApiBaseUrl } from 'src/utils/api-config';
 
-const baseUrl = import.meta.env.VITE_API_BASE_URL;
+const baseUrl = getApiBaseUrl();
 // StoreRow interface to match what you're passing in
 
 interface orderItemRow extends OrderItem {

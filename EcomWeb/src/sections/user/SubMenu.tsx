@@ -21,8 +21,9 @@ import { useGetSubMenuListQuery } from 'src/store/api/userManagement';
 import { Iconify } from 'src/components/iconify';
 import ReuseableDataGrid from 'src/components/ReuseableDataGrid';
 import { useAuth } from 'src/contexts/auth-context';
+import { getApiBaseUrl } from 'src/utils/api-config';
 
-const baseUrl = import.meta.env.VITE_API_BASE_URL;
+const baseUrl = getApiBaseUrl();
 
 interface SubMenuFormData {
   subMenuId: number;

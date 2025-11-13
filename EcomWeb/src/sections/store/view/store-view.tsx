@@ -27,8 +27,9 @@ import { Scrollbar } from 'src/components/scrollbar';
 import ReuseableDataGrid from 'src/components/ReuseableDataGrid';
 import { useGetStoresListQuery, type Store } from 'src/store/api/storesApi';
 import SaveStore from '../SaveStore';
+import { getApiBaseUrl } from 'src/utils/api-config';
 
-const baseUrl = import.meta.env.VITE_API_BASE_URL;
+const baseUrl = getApiBaseUrl();
 // ----------------------------------------------------------------------
 interface StoreRow extends Store {
   id: number;
